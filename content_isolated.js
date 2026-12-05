@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.64'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.65'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -2598,6 +2598,10 @@
       const cs = rec._customSub;
       const ov = rec._subOverlay, inner = rec._subOverlayInner;
       if (!cs || !cs.cues || !ov || !inner || !ov.isConnected) return;
+      // Размещение перепроверяем на каждом тике (а не только по fullscreenchange):
+      // плеер во время просмотра перекладывает DOM (фулскрин, смена качества) —
+      // stranded-оверлей снаружи fs-элемента иначе пропадает на целые фразы.
+      try { keepSubPlaced(rec); } catch (e) {}
       // Прячем только по смене состояния: дёргать display/innerHTML каждые 250мс —
       // это мигание и пропуски (особенно в фулскрине и на скорости).
       const hide = () => {
@@ -2632,7 +2636,18 @@
   function tickCustomSubsAll() {
     try {
       for (const rec of badges.values()) {
-        try { if (rec._customSub && rec._customSub.cues) { bindSubTickEvents(rec); tickCustomSub(rec); } } catch (e) {}
+        try {
+          if (rec._customSub && rec._customSub.cues) {
+            // Плеер мог снести контейнер (смена качества/перестройка плеера):
+            // оторванный оверлей пересоздаём тут же, а не ждём смены настроек.
+            if (!rec._subOverlay || !rec._subOverlay.isConnected) {
+              try { rec._subOverlay = null; rec._subOverlayInner = null; rec._subShownKey = null; } catch (e) {}
+              try { ensureSubOverlay(rec); } catch (e) {}
+              try { bindSubTickEvents(rec); } catch (e) {}
+            } else { bindSubTickEvents(rec); }
+            tickCustomSub(rec);
+          }
+        } catch (e) {}
       }
       // Ползунок 250мс на скорости пропускает короткие фразы: пока что-то
       // реально играет — дотягиваем кадрами rAF (~60/с), там же текст уже кэширован
@@ -2683,6 +2698,42 @@
       }
     } catch (e) {}
     subRafOn = false;
+  }
+  // Фулскрин-геометрия на каждом тике: оверлей — прямой ребёнок fs-элемента,
+  // ставим его ровно над видеокадром (низ — от низа видео + отступ снизу).
+  // Иначе в полном экране он может оказаться под панелью управления плеера
+  // или мимо кадра (letterbox) — и фразы «пропадают через одну».
+  // Выход из фулскрина — сброс геометрии к обычной (left:0/right:0).
+  function keepSubPlaced(rec) {
+    try {
+      const fs = getFsEl();
+      const ov = rec._subOverlay;
+      if (!fs || !rec.video || !(fs === rec.video || fs.contains(rec.video))) {
+        if (rec._subFsSized && ov) {
+          rec._subFsSized = false;
+          try { ov.style.left = '0'; ov.style.right = '0'; ov.style.width = 'auto'; } catch (e) {}
+          try { rec._subStyleKey = null; applySubOverlayStyle(rec); } catch (e) {}
+        }
+        return;
+      }
+      placeSubInFs(rec, fs);
+      const now = Date.now();
+      if (rec._subFsLayoutAt && now - rec._subFsLayoutAt < 500) return;
+      rec._subFsLayoutAt = now;
+      if (!ov || ov.parentElement !== fs) return; // ещё не переехал — рано
+      const fr = fs.getBoundingClientRect();
+      const vr = rec.video.getBoundingClientRect();
+      if (!(fr.width > 0 && vr.width > 0)) return;
+      const bottom = subEff(rec, 'subBottomMargin');
+      try {
+        ov.style.left = Math.max(0, Math.round(vr.left - fr.left)) + 'px';
+        ov.style.right = 'auto';
+        ov.style.width = Math.round(vr.width) + 'px';
+        ov.style.bottom = (Math.max(0, Math.round(fr.bottom - vr.bottom)) + bottom) + 'px';
+      } catch (e) {}
+      rec._subFsSized = true;
+      try { rec._subStyleKey = null; applySubOverlayStyle(rec); } catch (e) {}
+    } catch (e) {}
   }
   function setCustomTrackMode(rec, mode) {
     try {
@@ -3745,6 +3796,18 @@
   document.addEventListener('webkitfullscreenchange', onFsChange);
   document.addEventListener('mozfullscreenchange', onFsChange);
   document.addEventListener('MSFullscreenChange', onFsChange);
+  // Вход/выход из фулскрина часто сопровождается resize (а не чистым
+  // fullscreenchange — зависит от плеера/браузера): пересчитываем размещение.
+  let subRsT = 0;
+  window.addEventListener('resize', () => {
+    try {
+      const now = Date.now();
+      if (now - subRsT < 300) return;
+      subRsT = now;
+      for (const rec of badges.values()) { try { rec._subFsLayoutAt = 0; } catch (e) {} }
+      onFsChange();
+    } catch (e) {}
+  });
 
   // ---------- хоткей: срабатывает по физическому коду клавиши, поэтому работает
   // и в русской раскладке; слушаем в каждом фрейме, скрытие общее для фреймов вкладки через storage)
