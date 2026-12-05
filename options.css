@@ -56,9 +56,19 @@ body {
 .num { width: 76px; text-align: center; padding: 8px 0; font-size: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff; }
 .muted { font-size: 12px; opacity: .6; line-height: 1.5; }
 .srow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
-.srow label { flex: 0 0 150px; }
+.srow label { flex: 0 0 150px; cursor: pointer; }
 .srow input[type="range"] { flex: 1; accent-color: #5b8cff; }
-.srow output { flex: 0 0 62px; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; }
+.stepper { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.stp { width: 30px; height: 30px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.06); color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 0; }
+.stp:hover { background: rgba(255,255,255,.15); }
+.stp:active { transform: scale(.94); }
+.snum { width: 62px; text-align: center; padding: 7px 4px; font-size: 13px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #fff;
+  font-variant-numeric: tabular-nums; }
+.snum:focus { outline: 2px solid #5b8cff; outline-offset: 0; border-color: transparent; }
+.unit { flex: 0 0 auto; min-width: 20px; font-size: 12px; opacity: .6; }
 .sites { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .sites .s { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
 .sites .s code { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }

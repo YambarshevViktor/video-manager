@@ -63,24 +63,44 @@
     <h2>Субтитры (свои .srt)</h2>
     <p class="muted">Оформление своих субтитров поверх видео. Текст всегда белый на чёрном фоне.</p>
     <div class="srow">
-      <label for="subSize">Размер текста</label>
+      <label for="subSizeNum">Размер текста</label>
+      <div class="stepper">
+        <button class="stp" data-sub-minus="subSize" title="Меньше">−</button>
+        <input id="subSizeNum" class="snum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <button class="stp" data-sub-plus="subSize" title="Больше">+</button>
+        <span class="unit">%</span>
+      </div>
       <input id="subSize" type="range" min="0" max="250" step="5">
-      <output id="subSizeVal">35%</output>
     </div>
     <div class="srow">
-      <label for="subBgOpacity">Прозрачность фона</label>
+      <label for="subBgOpacityNum">Прозрачность фона</label>
+      <div class="stepper">
+        <button class="stp" data-sub-minus="subBgOpacity" title="Меньше">−</button>
+        <input id="subBgOpacityNum" class="snum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <button class="stp" data-sub-plus="subBgOpacity" title="Больше">+</button>
+        <span class="unit" aria-hidden="true"></span>
+      </div>
       <input id="subBgOpacity" type="range" min="0" max="1" step="0.05">
-      <output id="subBgOpacityVal">0.7</output>
     </div>
     <div class="srow">
-      <label for="subBottomMargin">Отступ снизу</label>
+      <label for="subBottomMarginNum">Отступ снизу</label>
+      <div class="stepper">
+        <button class="stp" data-sub-minus="subBottomMargin" title="Меньше">−</button>
+        <input id="subBottomMarginNum" class="snum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <button class="stp" data-sub-plus="subBottomMargin" title="Больше">+</button>
+        <span class="unit">px</span>
+      </div>
       <input id="subBottomMargin" type="range" min="0" max="200" step="1">
-      <output id="subBottomMarginVal">32 px</output>
     </div>
     <div class="srow">
-      <label for="subShift">Сдвиг по времени</label>
-      <input id="subShift" type="range" min="-30" max="30" step="0.5">
-      <output id="subShiftVal">0 с</output>
+      <label for="subShiftNum">Сдвиг по времени</label>
+      <div class="stepper">
+        <button class="stp" data-sub-minus="subShift" title="Раньше">−</button>
+        <input id="subShiftNum" class="snum" type="text" inputmode="decimal" autocomplete="off" spellcheck="false">
+        <button class="stp" data-sub-plus="subShift" title="Позже">+</button>
+        <span class="unit">с</span>
+      </div>
+      <input id="subShift" type="range" min="-60" max="60" step="0.5">
     </div>
     <p class="muted">Сдвиг: + задерживает субтитры, − показывает раньше. 0 — как в файле.</p>
     <div class="row">

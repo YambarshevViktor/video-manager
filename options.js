@@ -11,6 +11,8 @@ async function load() {
 }
 
 const SUB_DEFAULTS = { subSize: 35, subBgOpacity: 0.7, subBottomMargin: 32, subShift: 0 };
+const SUB_LIMITS = { subSize: [0, 250], subBgOpacity: [0, 1], subBottomMargin: [0, 200], subShift: [-60, 60] };
+const SUB_STEPS = { subSize: 5, subBgOpacity: 0.05, subBottomMargin: 1, subShift: 0.5 };
 function clampNum(v, min, max, fb) {
   let n = (typeof v === 'string') ? parseFloat(String(v).replace(',', '.')) : Number(v);
   if (!isFinite(n)) return fb;
@@ -18,17 +20,27 @@ function clampNum(v, min, max, fb) {
   if (n > max) return max;
   return Math.round(n * 100) / 100;
 }
+function clampSub(key, v) {
+  const lim = SUB_LIMITS[key] || [0, 100];
+  return clampNum(v, lim[0], lim[1], SUB_DEFAULTS[key]);
+}
 function subVals(s) {
   return {
-    subSize: clampNum(s.subSize, 0, 250, SUB_DEFAULTS.subSize),
-    subBgOpacity: clampNum(s.subBgOpacity, 0, 1, SUB_DEFAULTS.subBgOpacity),
-    subBottomMargin: clampNum(s.subBottomMargin, 0, 200, SUB_DEFAULTS.subBottomMargin),
-    subShift: clampNum(s.subShift, -30, 30, SUB_DEFAULTS.subShift),
+    subSize: clampSub('subSize', s.subSize),
+    subBgOpacity: clampSub('subBgOpacity', s.subBgOpacity),
+    subBottomMargin: clampSub('subBottomMargin', s.subBottomMargin),
+    subShift: clampSub('subShift', s.subShift),
   };
 }
-function fmtShift(v) {
-  const n = clampNum(v, -30, 30, 0);
-  return (n > 0 ? '+' : '') + (String(n).replace('.', ',')) + ' с';
+// Число для ручного поля: десятичный разделитель — запятая, сдвиг — со знаком
+function numFmt(key, v) {
+  const n = clampSub(key, v);
+  const s = String(n).replace('.', ',');
+  if (key === 'subShift' && n > 0) return '+' + s;
+  return s;
+}
+function numParse(str) {
+  return parseFloat(String(str === undefined || str === null ? '' : str).replace(/\s/g, '').replace(',', '.'));
 }
 
 // Вкладка, выбранная в «Диагностике вкладки», — кнопка «Скрыть сейчас» действует на неё
@@ -62,14 +74,15 @@ function render(s) {
   $('speedHotkeys').checked = s.speedHotkeys !== false;
   $('speedReset').textContent = 'Сбросить к 1.0' + ((Number(s.speed) || 1) !== 1 ? ' (сейчас ' + s.speed + 'x)' : '');
   const sv = subVals(s);
-  $('subSize').value = sv.subSize;
-  $('subSizeVal').textContent = sv.subSize + '%';
-  $('subBgOpacity').value = sv.subBgOpacity;
-  $('subBgOpacityVal').textContent = String(sv.subBgOpacity).replace('.', ',');
-  $('subBottomMargin').value = sv.subBottomMargin;
-  $('subBottomMarginVal').textContent = sv.subBottomMargin + ' px';
-  $('subShift').value = sv.subShift;
-  $('subShiftVal').textContent = fmtShift(sv.subShift);
+  const setRow = (key) => {
+    $(key).value = sv[key];
+    const num = $(key + 'Num');
+    if (num && document.activeElement !== num) num.value = numFmt(key, sv[key]);
+  };
+  setRow('subSize');
+  setRow('subBgOpacity');
+  setRow('subBottomMargin');
+  setRow('subShift');
   const sm = document.querySelectorAll('#siteModeSeg button');
   if (sm.length) sm.forEach((b) => b.classList.toggle('on', b.dataset.sm === s.siteMode));
   renderSites(s);
@@ -184,7 +197,7 @@ async function refreshDiag() {
       out.push('Что сделать: 1) перезагрузите вкладку с видео; 2) подождите 5–10 с воспроизведения; 3) нажмите «Обновить» снова.');
     } else if (direct && direct.res) {
       out.push('ПРЯМАЯ СВЯЗЬ: ЕСТЬ (топ-фрейм отвечает).');
-      out.push('версия скрипта во вкладке: ' + (direct.res.version || '?') + ' (должна быть 0.1.63 — если меньше, вкладка не перезагружена после обновления)');
+      out.push('версия скрипта во вкладке: ' + (direct.res.version || '?') + ' (должна быть 0.1.64 — если меньше, вкладка не перезагружена после обновления)');
       out.push('разведка DOM: ' + JSON.stringify(direct.res.recon || {}));
       for (const v of (direct.res.videos || [])) {
         out.push(`video ${v.size}${v.vmVid ? ' ← ' + v.vmVid : ''} текУровень=${v.domCurRank} кликов=${v.domClicks} открывалка=${v.domOpenerAgoSec >= 0 ? v.domOpenerAgoSec + 'с назад' : '—'}`);
@@ -256,19 +269,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   $('speedHotkeys').addEventListener('change', (e) => chrome.storage.local.set({ speedHotkeys: e.target.checked }));
   $('speedReset').addEventListener('click', () => chrome.storage.local.set({ speed: 1 }));
-  const subLive = (key, fmt) => {
-    $(key).addEventListener('input', (e) => {
+  // Степперы субтитров: [−] число [+] + ползунок. Число правится руками
+  // (запятая тоже годится), +/− шагают на шаг ползунка, всё кладётся в storage.
+  const subRow = (key) => {
+    const range = $(key), num = $(key + 'Num');
+    const setAll = (v, save) => {
+      const c = clampSub(key, v);
+      range.value = c;
+      num.value = numFmt(key, c);
+      if (save) chrome.storage.local.set({ [key]: c });
+      return c;
+    };
+    range.addEventListener('input', (e) => {
       const el = e.target;
       const min = parseFloat(el.min), max = parseFloat(el.max);
       const v = clampNum(el.value, min, max, SUB_DEFAULTS[key]);
-      $(key + 'Val').textContent = fmt(v);
+      num.value = numFmt(key, v);
       chrome.storage.local.set({ [key]: v });
     });
+    const commitNum = () => setAll(numParse(num.value), true);
+    num.addEventListener('change', commitNum);
+    num.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { commitNum(); num.blur(); }
+    });
+    const stepBtn = (dir) => {
+      const cur = clampSub(key, numParse(num.value));
+      const base = isFinite(cur) ? cur : SUB_DEFAULTS[key];
+      setAll(Math.round((base + dir * SUB_STEPS[key]) * 100) / 100, true);
+    };
+    document.querySelectorAll('[data-sub-minus="' + key + '"]').forEach((b) =>
+      b.addEventListener('click', () => stepBtn(-1)));
+    document.querySelectorAll('[data-sub-plus="' + key + '"]').forEach((b) =>
+      b.addEventListener('click', () => stepBtn(1)));
   };
-  subLive('subSize', (v) => v + '%');
-  subLive('subBgOpacity', (v) => String(v).replace('.', ','));
-  subLive('subBottomMargin', (v) => v + ' px');
-  subLive('subShift', fmtShift);
+  subRow('subSize');
+  subRow('subBgOpacity');
+  subRow('subBottomMargin');
+  subRow('subShift');
   $('subReset').addEventListener('click', async () => {
     await chrome.storage.local.set({ ...SUB_DEFAULTS });
     render(await load());

@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.63'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.64'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -215,7 +215,7 @@
       S.subSize = clampNum(S.subSize, 0, 250, 35);
       S.subBgOpacity = clampNum(S.subBgOpacity, 0, 1, 0.7);
       S.subBottomMargin = clampNum(S.subBottomMargin, 0, 200, 32);
-      S.subShift = clampNum(S.subShift, -30, 30, 0);
+      S.subShift = clampNum(S.subShift, -60, 60, 0);
     } catch (e) { S = { ...DEFAULTS }; }
   }
   function clampNum(v, min, max, fb) {
@@ -1166,12 +1166,20 @@
       .subrow{display:flex;gap:6px;margin-top:6px}
       .subrow .subbtn{flex:1}
       .customsub{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-      .subset{margin-top:8px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px}
-      .subset .subhead{margin-top:0}
-      .srow{display:flex;flex-direction:column;gap:4px;font-size:11px}
-      .srow .sline{display:flex;justify-content:space-between;align-items:baseline;opacity:.9}
-      .srow .sval{opacity:.9;font-weight:600}
-      .srow input[type=range]{width:100%;accent-color:#8b5cf6;cursor:pointer}
+        .subset{margin-top:8px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:8px}
+        .subset .subhead{margin-top:0}
+        .srow{display:flex;flex-direction:column;gap:4px;font-size:11px}
+        .srow .sline{display:flex;justify-content:space-between;align-items:center;gap:8px}
+        .srow .sline>span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .svalwrap{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+        .sval{width:48px;text-align:center;font-size:11px;font-weight:600;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:3px 2px;font-variant-numeric:tabular-nums}
+        .sval:focus{outline:2px solid #8b5cf6;outline-offset:0;border-color:transparent}
+        .sstepline{display:flex;align-items:center;gap:6px}
+        .sstepline input[type=range]{flex:1 1 auto;min-width:0;accent-color:#8b5cf6;cursor:pointer}
+        .sstp{width:24px;height:22px;flex:0 0 auto;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+        .sstp:hover{background:rgba(255,255,255,.14)}
+        .sstp:active{transform:scale(.94)}
+        .sunit{flex:0 0 auto;width:24px;opacity:.6;font-size:10px;text-align:left}
       .hide{opacity:0;pointer-events:none}
     `;
     sh.appendChild(css);
@@ -2264,10 +2272,10 @@
       <div class="customsub" style="display:none"></div>
       <div class="subset" style="display:none">
         <div class="subhead">Свои субтитры · вид</div>
-        <label class="srow"><span class="sline"><span>Размер</span><b class="sval" data-val="subSize"></b></span><input type="range" data-sub="subSize" min="0" max="250" step="5"></label>
-        <label class="srow"><span class="sline"><span>Прозрачность фона</span><b class="sval" data-val="subBgOpacity"></b></span><input type="range" data-sub="subBgOpacity" min="0" max="1" step="0.05"></label>
-        <label class="srow"><span class="sline"><span>Отступ снизу</span><b class="sval" data-val="subBottomMargin"></b></span><input type="range" data-sub="subBottomMargin" min="0" max="200" step="1"></label>
-        <label class="srow"><span class="sline"><span>Сдвиг</span><b class="sval" data-val="subShift"></b></span><input type="range" data-sub="subShift" min="-30" max="30" step="0.5"></label>
+        <div class="srow"><span class="sline"><span>Размер</span><span class="svalwrap"><input class="sval" data-sub-num="subSize" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="sunit">%</span></span></span><span class="sstepline"><button class="sstp" data-sub-minus="subSize" title="Меньше">−</button><input type="range" data-sub-range="subSize" min="0" max="250" step="5"><button class="sstp" data-sub-plus="subSize" title="Больше">+</button></span></div>
+        <div class="srow"><span class="sline"><span>Прозрачность фона</span><span class="svalwrap"><input class="sval" data-sub-num="subBgOpacity" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="sunit"></span></span></span><span class="sstepline"><button class="sstp" data-sub-minus="subBgOpacity" title="Меньше">−</button><input type="range" data-sub-range="subBgOpacity" min="0" max="1" step="0.05"><button class="sstp" data-sub-plus="subBgOpacity" title="Больше">+</button></span></div>
+        <div class="srow"><span class="sline"><span>Отступ снизу</span><span class="svalwrap"><input class="sval" data-sub-num="subBottomMargin" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="sunit">px</span></span></span><span class="sstepline"><button class="sstp" data-sub-minus="subBottomMargin" title="Меньше">−</button><input type="range" data-sub-range="subBottomMargin" min="0" max="200" step="1"><button class="sstp" data-sub-plus="subBottomMargin" title="Больше">+</button></span></div>
+        <div class="srow"><span class="sline"><span>Сдвиг</span><span class="svalwrap"><input class="sval" data-sub-num="subShift" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span class="sunit">с</span></span></span><span class="sstepline"><button class="sstp" data-sub-minus="subShift" title="Раньше">−</button><input type="range" data-sub-range="subShift" min="-60" max="60" step="0.5"><button class="sstp" data-sub-plus="subShift" title="Позже">+</button></span></div>
         <div class="subrow" style="margin-top:0"><button class="subbtn" data-act="subreset">Сбросить</button></div>
       </div>
       <div class="subs" style="display:none"></div>
@@ -2538,7 +2546,11 @@
       rec._subOverlay = ov;
       rec._subOverlayInner = inner;
       rec._subStyleKey = null;
+      rec._subShownKey = null; // кэш показанного текста: новый узел — показываем заново
       applySubOverlayStyle(rec);
+      // создали оверлей посреди фулскрина (загрузка .srt в полном экране):
+      // сразу кладём внутрь fs-элемента, иначе его не видно
+      try { placeSubInFs(rec, getFsEl()); } catch (e) {}
       return ov;
     } catch (e) { return null; }
   }
@@ -2572,6 +2584,7 @@
       for (const rec of badges.values()) {
         try {
           if (rec._customSub && rec._customSub.cues) {
+            bindSubTickEvents(rec);
             ensureSubOverlay(rec);
             applySubOverlayStyle(rec);
             tickCustomSub(rec);
@@ -2585,10 +2598,18 @@
       const cs = rec._customSub;
       const ov = rec._subOverlay, inner = rec._subOverlayInner;
       if (!cs || !cs.cues || !ov || !inner || !ov.isConnected) return;
+      // Прячем только по смене состояния: дёргать display/innerHTML каждые 250мс —
+      // это мигание и пропуски (особенно в фулскрине и на скорости).
+      const hide = () => {
+        if (rec._subShownKey !== 'hide') {
+          try { ov.style.display = 'none'; } catch (e) {}
+          rec._subShownKey = 'hide';
+        }
+      };
       const v = rec.video;
-      if (!v || !v.isConnected) { ov.style.display = 'none'; return; }
-      if (cs.hidden) { ov.style.display = 'none'; return; }
-      if (subEff(rec, 'subSize') <= 0) { ov.style.display = 'none'; return; }
+      if (!v || !v.isConnected) { hide(); return; }
+      if (cs.hidden) { hide(); return; }
+      if (subEff(rec, 'subSize') <= 0) { hide(); return; }
       let ct = 0;
       try { ct = v.currentTime || 0; } catch (e) {}
       const shift = subEff(rec, 'subShift');
@@ -2598,18 +2619,70 @@
         else if (c.start + shift > ct && act.length) break;
         if (act.length >= 2) break;
       }
-      if (!act.length) { ov.style.display = 'none'; return; }
+      if (!act.length) { hide(); return; }
       applySubOverlayStyle(rec);
-      inner.innerHTML = act.map(subTextToHtml).join('<br>');
-      ov.style.display = 'block';
+      const key = act.join('\n');
+      if (rec._subShownKey !== key) {
+        inner.innerHTML = act.map(subTextToHtml).join('<br>');
+        rec._subShownKey = key;
+      }
+      if (ov.style.display !== 'block') { try { ov.style.display = 'block'; } catch (e) {} }
     } catch (e) {}
   }
   function tickCustomSubsAll() {
     try {
       for (const rec of badges.values()) {
-        try { if (rec._customSub && rec._customSub.cues) tickCustomSub(rec); } catch (e) {}
+        try { if (rec._customSub && rec._customSub.cues) { bindSubTickEvents(rec); tickCustomSub(rec); } } catch (e) {}
+      }
+      // Ползунок 250мс на скорости пропускает короткие фразы: пока что-то
+      // реально играет — дотягиваем кадрами rAF (~60/с), там же текст уже кэширован
+      try {
+        for (const rec of badges.values()) {
+          const v = rec.video;
+          if (rec._customSub && rec._customSub.cues && v && v.isConnected && !v.paused && !v.ended) { subRafKick(); break; }
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
+  // Тики точно по событиям видео (seek/пауза/скорость): ползунок их догоняет,
+  // но события убирают задержку и пропуски на стыках фраз.
+  function bindSubTickEvents(rec) {
+    try {
+      if (!rec || !rec.video || rec._subTickBound) return;
+      rec._subTickBound = true;
+      const kick = () => {
+        try { tickCustomSub(rec); } catch (e) {}
+        try { subRafKick(); } catch (e) {}
+      };
+      for (const ev of ['timeupdate', 'seeked', 'seeking', 'play', 'playing', 'ratechange', 'loadeddata']) {
+        try { rec.video.addEventListener(ev, kick, { passive: true }); } catch (e) {}
       }
     } catch (e) {}
+  }
+  // rAF-дотяжка своих субтитров, пока видео играет (дешево: DOM трогаем
+  // только при смене текста, см. кэш _subShownKey в tickCustomSub)
+  let subRafOn = false;
+  function subRafKick() {
+    if (subRafOn) return;
+    subRafOn = true;
+    try { requestAnimationFrame(subRafLoop); } catch (e) { subRafOn = false; }
+  }
+  function subRafLoop() {
+    try {
+      if (isActive()) {
+        let playing = false;
+        for (const rec of badges.values()) {
+          if (!rec._customSub || !rec._customSub.cues) continue;
+          const v = rec.video;
+          if (v && v.isConnected && !v.paused && !v.ended) {
+            playing = true;
+            try { tickCustomSub(rec); } catch (e) {}
+          }
+        }
+        if (playing) { try { requestAnimationFrame(subRafLoop); return; } catch (e) {} }
+      }
+    } catch (e) {}
+    subRafOn = false;
   }
   function setCustomTrackMode(rec, mode) {
     try {
@@ -2629,6 +2702,7 @@
       rec._subOverlayInner = null;
       rec._customSub = null;
       rec._subStyle = null;
+      try { rec._subShownKey = null; } catch (e) {}
       try { paintCustomSub(rec); } catch (e) {}
       try { paintSubSettings(rec); } catch (e) {}
       try { fitPanel(rec); } catch (e) {}
@@ -2680,38 +2754,36 @@
         if (key === 'subSize') return clampNum(v, 0, 250, 35);
         if (key === 'subBgOpacity') return clampNum(v, 0, 1, 0.7);
         if (key === 'subBottomMargin') return clampNum(v, 0, 200, 32);
-        return clampNum(v, -30, 30, 0);
+        return clampNum(v, -60, 60, 0);
       }
     } catch (e) {}
     if (key === 'subSize') return clampNum(S.subSize, 0, 250, 35);
     if (key === 'subBgOpacity') return clampNum(S.subBgOpacity, 0, 1, 0.7);
     if (key === 'subBottomMargin') return clampNum(S.subBottomMargin, 0, 200, 32);
-    return clampNum(S.subShift, -30, 30, 0);
+    return clampNum(S.subShift, -60, 60, 0);
   }
   function baseSubStyle() {
     return {
       subSize: clampNum(S.subSize, 0, 250, 35),
       subBgOpacity: clampNum(S.subBgOpacity, 0, 1, 0.7),
       subBottomMargin: clampNum(S.subBottomMargin, 0, 200, 32),
-      subShift: clampNum(S.subShift, -30, 30, 0),
+      subShift: clampNum(S.subShift, -60, 60, 0),
     };
   }
-  function fmtSubShiftPanel(v) {
-    const n = clampNum(v, -30, 30, 0);
-    return (n > 0 ? '+' : '') + String(n).replace('.', ',') + ' с';
-  }
-  function fmtSubValPanel(key, v) {
-    if (key === 'subSize') return clampNum(v, 0, 250, 35) + '%';
-    if (key === 'subBgOpacity') return String(clampNum(v, 0, 1, 0.7)).replace('.', ',');
-    if (key === 'subBottomMargin') return clampNum(v, 0, 200, 32) + ' px';
-    if (key === 'subShift') return fmtSubShiftPanel(v);
-    return String(v);
+  // Шаг кнопок −/+ в мини-панели — как у ползунков
+  const SUB_PANEL_STEPS = { subSize: 5, subBgOpacity: 0.05, subBottomMargin: 1, subShift: 0.5 };
+  // Число в ручном поле панели: запятая вместо точки, сдвиг — со знаком
+  function fmtSubNumPanel(key, v) {
+    const n = clampSubVal(key, v);
+    const s = String(n).replace('.', ',');
+    if (key === 'subShift' && n > 0) return '+' + s;
+    return s;
   }
   function clampSubVal(key, v) {
     if (key === 'subSize') return clampNum(v, 0, 250, 35);
     if (key === 'subBgOpacity') return clampNum(v, 0, 1, 0.7);
     if (key === 'subBottomMargin') return clampNum(v, 0, 200, 32);
-    return clampNum(v, -30, 30, 0);
+    return clampNum(v, -60, 60, 0);
   }
   function paintSubSettings(rec) {
     try {
@@ -2720,14 +2792,23 @@
       const wrap = p.querySelector('.subset');
       if (wrap) wrap.style.display = rec._customSub ? 'flex' : 'none';
       if (!rec._customSub) return;
-      const sliders = p.querySelectorAll('input[data-sub]');
-      if (!sliders.length) return;
-      sliders.forEach((el) => {
-        const key = el.dataset.sub;
+      const ranges = p.querySelectorAll('input[data-sub-range]');
+      if (!ranges.length) return;
+      // Одно место записи: сессионный стиль файла + синхрон обоих полей + перекрас
+      const syncKey = (key, v) => {
+        try { if (!rec._subStyle) rec._subStyle = baseSubStyle(); } catch (x) {}
+        try { rec._subStyle[key] = v; } catch (x) {}
+        const r = p.querySelector('input[data-sub-range="' + key + '"]');
+        if (r && document.activeElement !== r) { try { r.value = v; } catch (e) {} }
+        const n = p.querySelector('input[data-sub-num="' + key + '"]');
+        if (n && document.activeElement !== n) { try { n.value = fmtSubNumPanel(key, v); } catch (e) {} }
+        try { applySubOverlayStyle(rec); } catch (x) {}
+        try { tickCustomSub(rec); } catch (x) {}
+      };
+      ranges.forEach((el) => {
+        const key = el.getAttribute('data-sub-range');
         const cur = subEff(rec, key);
-        try { el.value = cur; } catch (e) {}
-        const lab = p.querySelector('[data-val="' + key + '"]');
-        if (lab) lab.textContent = fmtSubValPanel(key, cur);
+        try { if (document.activeElement !== el) el.value = cur; } catch (e) {}
         if (el._vmSubBound) return;
         el._vmSubBound = true;
         el.addEventListener('pointerdown', (e) => { try { e.stopPropagation(); } catch (x) {} try { rec._subEditing = true; } catch (x) {} });
@@ -2738,18 +2819,45 @@
         el.addEventListener('click', (e) => { try { e.stopPropagation(); } catch (x) {} });
         el.addEventListener('input', (e) => {
           try { e.stopPropagation(); } catch (x) {}
-          const k = el.dataset.sub;
-          const v = clampSubVal(k, parseFloat(String(el.value).replace(',', '.')));
-          try { if (!rec._subStyle) rec._subStyle = baseSubStyle(); } catch (x) {}
-          try { rec._subStyle[k] = v; } catch (x) {}
-          const l2 = p.querySelector('[data-val="' + k + '"]');
-          if (l2) l2.textContent = fmtSubValPanel(k, v);
-          try { applySubOverlayStyle(rec); } catch (x) {}
-          try { tickCustomSub(rec); } catch (x) {}
+          const v = clampSubVal(key, parseFloat(String(el.value).replace(',', '.')));
+          syncKey(key, v);
         });
         el.addEventListener('change', (e) => {
           try { e.stopPropagation(); } catch (x) {}
           try { rec._subEditing = false; } catch (x) {}
+        });
+      });
+      p.querySelectorAll('input[data-sub-num]').forEach((el) => {
+        const key = el.getAttribute('data-sub-num');
+        try { if (document.activeElement !== el) el.value = fmtSubNumPanel(key, subEff(rec, key)); } catch (e) {}
+        if (el._vmSubBound) return;
+        el._vmSubBound = true;
+        const commitNum = () => {
+          const v = clampSubVal(key, parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')));
+          syncKey(key, v);
+        };
+        el.addEventListener('focus', () => { try { rec._subEditing = true; } catch (x) {} });
+        el.addEventListener('blur', () => { try { rec._subEditing = false; } catch (x) {} try { commitNum(); } catch (x) {} });
+        el.addEventListener('click', (e) => { try { e.stopPropagation(); } catch (x) {} });
+        el.addEventListener('keydown', (e) => {
+          try { e.stopPropagation(); } catch (x) {}
+          if (e.key === 'Enter') { try { commitNum(); } catch (x) {} try { el.blur(); } catch (x) {} }
+        });
+        el.addEventListener('change', (e) => {
+          try { e.stopPropagation(); } catch (x) {}
+          try { commitNum(); } catch (x) {}
+        });
+      });
+      p.querySelectorAll('[data-sub-minus],[data-sub-plus]').forEach((btn) => {
+        if (btn._vmSubBound) return;
+        btn._vmSubBound = true;
+        btn.addEventListener('click', (e) => {
+          try { e.stopPropagation(); } catch (x) {}
+          const key = btn.getAttribute('data-sub-minus') || btn.getAttribute('data-sub-plus');
+          const dir = btn.hasAttribute('data-sub-plus') ? 1 : -1;
+          const step = SUB_PANEL_STEPS[key] || 1;
+          const cur = subEff(rec, key);
+          syncKey(key, clampSubVal(key, Math.round((cur + dir * step) * 100) / 100));
         });
       });
       const rs = p.querySelector('[data-act="subreset"]');
@@ -2790,7 +2898,10 @@
       rec._customSub = { name: short, cues, hidden: false };
       // новый файл — чистые значения из настроек расширения, не хвост прошлого
       try { rec._subStyle = baseSubStyle(); } catch (e) {}
+      try { rec._subShownKey = null; } catch (e) {}
       try { ensureSubOverlay(rec); } catch (e) {}
+      try { bindSubTickEvents(rec); } catch (e) {}
+      try { subRafKick(); } catch (e) {}
       try { applySubOverlayStyle(rec); } catch (e) {}
       try { tickCustomSub(rec); } catch (e) {}
       try { paintCustomSub(rec); } catch (e) {}
@@ -3577,12 +3688,36 @@
     refreshAllBadges();
   }
 
-  // ---------- фуллскрин: переносим бейдж внутрь fullscreen-элемента
-  document.addEventListener('fullscreenchange', () => {
+  // ---------- фуллскрин: переносим бейдж и субтитры внутрь fullscreen-элемента
+  // Оверлей субтитров едет отдельно от бейджа: скрытие бейджа (V) субтитры не прячет.
+  // Учитываем все префиксы (Edge на Windows отдаёт webkit-вариант) и случай,
+  // когда во весь экран развёрнут сам <video>: видно только содержимое fs-элемента.
+  function getFsEl() {
     try {
-      const fs = document.fullscreenElement;
+      return document.fullscreenElement || document.webkitFullscreenElement ||
+        document.mozFullScreenElement || document.msFullscreenElement || null;
+    } catch (e) { return null; }
+  }
+  function placeSubInFs(rec, fs) {
+    try {
+      if (!rec._customSub || !rec._customSub.cues) return;
+      const ov = ensureSubOverlay(rec);
+      if (!ov || !ov.isConnected) return;
+      if (fs && (fs === rec.video || fs.contains(rec.video))) {
+        if (ov.parentElement !== fs && !fs.contains(ov)) {
+          try {
+            if (fs !== rec.video && getComputedStyle(fs).position === 'static') fs.style.position = 'relative';
+          } catch (e) {}
+          fs.appendChild(ov);
+        }
+      }
+    } catch (e) {}
+  }
+  function onFsChange() {
+    try {
+      const fs = getFsEl();
       for (const [video, rec] of badges) {
-        if (fs && fs.contains(video)) {
+        if (fs && (fs === video || fs.contains(video))) {
           if (rec.host.parentElement !== fs && !fs.contains(rec.host)) {
             fs.appendChild(rec.host);
             rec.host.style.position = 'fixed';
@@ -3590,26 +3725,26 @@
             rec.host.style.top = '14px';
             rec.host.style.transform = 'translateX(-50%)';
           }
-          // свои субтитры едут следом за бейджем, иначе их не видно
-          try {
-            if (rec._subOverlay && rec._subOverlay.isConnected &&
-                rec._subOverlay.parentElement !== fs && !fs.contains(rec._subOverlay)) {
-              fs.appendChild(rec._subOverlay);
-            }
-          } catch (e) {}
+          // свои субтитры — независимо от видимости бейджа
+          placeSubInFs(rec, fs);
         } else {
           if (!video.isConnected) { rec.host.remove(); badges.delete(video); continue; }
           placeBadge(video, rec.host);
           try {
             if (rec._subOverlay && !rec._subOverlay.isConnected) {
               rec._subOverlay = null; rec._subOverlayInner = null;
+              rec._subShownKey = null;
               if (rec._customSub && rec._customSub.cues) ensureSubOverlay(rec);
             }
           } catch (e) {}
         }
       }
     } catch (e) {}
-  });
+  }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  document.addEventListener('mozfullscreenchange', onFsChange);
+  document.addEventListener('MSFullscreenChange', onFsChange);
 
   // ---------- хоткей: срабатывает по физическому коду клавиши, поэтому работает
   // и в русской раскладке; слушаем в каждом фрейме, скрытие общее для фреймов вкладки через storage)
@@ -3881,7 +4016,8 @@
       } catch (e) {}
       refreshAllBadges();
     }, 5000);
-    // свои субтитры: частый тик (5 с — слишком редко для фраз), дёшево: только видимые cues
+    // свои субтитры: страховка 250мс (точные тики — по событиям видео + rAF,
+    // см. bindSubTickEvents/subRafLoop: ползунок пропускает короткие фразы на скорости)
     setInterval(() => {
       try { if (isActive()) tickCustomSubsAll(); } catch (e) {}
     }, 250);
