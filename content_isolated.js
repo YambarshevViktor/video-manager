@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.69'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.70'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -2595,6 +2595,16 @@
       }
     } catch (e) {}
   }
+  // Windows-фулскрин: обычный DOM поверх видео не пробивается (композитор),
+  // поэтому там фразу дублируем в нативный трек — его рисует медиаконвейер.
+  // На остальных ОС работает DOM-оверлей, нативный трек там не включаем (чтобы не двоило).
+  const IS_WINDOWS = (() => {
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.platform) return /win/i.test(navigator.userAgentData.platform);
+    } catch (e) {}
+    try { return /windows nt/i.test(navigator.userAgent || ''); } catch (e) {}
+    return false;
+  })();
   // Нативный трек для случая «во весь экран — сам <video>»: DOM-дети <video>
   // не рисуются (замещаемый элемент), а нативные cues рисует сам браузер.
   // Трек включаем (mode='showing') только в нативном фулскрине, иначе будут
@@ -2614,7 +2624,7 @@
       let px = 22;
       try {
         const h = rec.video && rec.video.clientHeight;
-        if (h > 0) px = Math.max(10, Math.round(h * 0.045 * size / 100));
+        if (h > 0) px = Math.max(12, Math.round(h * 0.055 * size / 100));
       } catch (e) {}
       const a = Math.min(1, Math.max(0, bg));
       st.textContent = 'video::cue{background-color:rgba(0,0,0,' + a.toFixed(2) +
@@ -2673,12 +2683,18 @@
       };
       const v = rec.video;
       if (!v || !v.isConnected) { hide(); return; }
-      // Нативный фулскрин самого <video>: DOM-оверлей там не виден, фразу
-      // дублируем в нативный трек (браузер рисует cues сам).
-      let nativeFs = false;
-      try { nativeFs = !!rec._subNativeFs || getFsEl() === v; } catch (e) {}
-      if (cs.hidden) { hide(); try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {} return; }
-      if (subEff(rec, 'subSize') <= 0) { hide(); try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {} return; }
+      // Какой канал показа: DOM-оверлей (везде) + нативный трек, если DOM
+      // не пробьётся — нативный фулскрин самого <video> (любая ОС) или
+      // любой фулскрин на Windows.
+      let fsEl = null, fsIsVideo = false, fsHasVideo = false;
+      try {
+        fsEl = getFsEl();
+        fsIsVideo = !!rec._subNativeFs || fsEl === v;
+        fsHasVideo = fsIsVideo || !!(fsEl && fsEl.contains(v));
+      } catch (e) {}
+      const useNative = fsIsVideo || (IS_WINDOWS && fsHasVideo);
+      if (cs.hidden) { hide(); try { if (useNative) pushNativeCue(rec, ''); } catch (e) {} return; }
+      if (subEff(rec, 'subSize') <= 0) { hide(); try { if (useNative) pushNativeCue(rec, ''); } catch (e) {} return; }
       let ct = 0;
       try { ct = v.currentTime || 0; } catch (e) {}
       const shift = subEff(rec, 'subShift');
@@ -2690,9 +2706,9 @@
       }
       if (!act.length) {
         hide();
-        try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {}
+        try { if (useNative) pushNativeCue(rec, ''); } catch (e) {}
         try {
-          if (!nativeFs && rec._subNativeTrack) {
+          if (!useNative && rec._subNativeTrack) {
             try { if (rec._subNativeTrack.mode !== 'disabled') rec._subNativeTrack.mode = 'disabled'; } catch (e) {}
             if (rec._subNativeCue) pushNativeCue(rec, '');
           }
@@ -2707,16 +2723,22 @@
         rec._subShownKey = key;
       }
       try {
-        if (nativeFs) {
+        if (useNative) {
           const tr = subNativeTrack(rec);
           if (tr && tr.mode !== 'showing') { try { tr.mode = 'showing'; } catch (e) {} }
-          if (keyChanged || !rec._subNativeCue) pushNativeCue(rec, key);
+          // Перемотка внутри длинной фразы: ключ тот же, а cue устарел —
+          // перевыпускаем при скачке времени.
+          const jumped = rec._subNativeCt === undefined || Math.abs(ct - rec._subNativeCt) > 1.5;
+          rec._subNativeCt = ct;
+          if (keyChanged || !rec._subNativeCue || jumped) pushNativeCue(rec, key);
+          // DOM-двойник прячем, чтобы не двоило там, где DOM всё же виден
+          try { if (ov.style.display !== 'none') ov.style.display = 'none'; } catch (e) {}
         } else if (rec._subNativeTrack) {
           try { if (rec._subNativeTrack.mode !== 'disabled') rec._subNativeTrack.mode = 'disabled'; } catch (e) {}
           if (rec._subNativeCue) pushNativeCue(rec, '');
         }
       } catch (e) {}
-      if (ov.style.display !== 'block') { try { ov.style.display = 'block'; } catch (e) {} }
+      if (!useNative && ov.style.display !== 'block') { try { ov.style.display = 'block'; } catch (e) {} }
     } catch (e) {}
   }
   function tickCustomSubsAll() {
