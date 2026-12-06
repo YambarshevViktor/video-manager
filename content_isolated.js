@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.65'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.66'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -2593,6 +2593,65 @@
       }
     } catch (e) {}
   }
+  // Нативный трек для случая «во весь экран — сам <video>»: DOM-дети <video>
+  // не рисуются (замещаемый элемент), а нативные cues рисует сам браузер.
+  // Трек включаем (mode='showing') только в нативном фулскрине, иначе будут
+  // двойные субтитры (нативные + наш DOM-оверлей).
+  function subNativeCueStyle(rec) {
+    try {
+      const id = 'vm-native-cue-style';
+      let st = null;
+      try { st = document.getElementById(id); } catch (e) {}
+      if (!st) {
+        st = document.createElement('style');
+        st.id = id;
+        try { (document.head || document.documentElement).appendChild(st); } catch (e) { return; }
+      }
+      const size = subEff(rec, 'subSize');
+      const bg = subEff(rec, 'subBgOpacity');
+      let px = 22;
+      try {
+        const h = rec.video && rec.video.clientHeight;
+        if (h > 0) px = Math.max(10, Math.round(h * 0.045 * size / 100));
+      } catch (e) {}
+      const a = Math.min(1, Math.max(0, bg));
+      st.textContent = 'video::cue{background-color:rgba(0,0,0,' + a.toFixed(2) +
+        ');color:#fff;font-size:' + px + 'px;text-shadow:0 1px 2px rgba(0,0,0,.8);}';
+    } catch (e) {}
+  }
+  function subNativeTrack(rec) {
+    try {
+      const v = rec.video;
+      if (!v || typeof v.addTextTrack !== 'function') return null;
+      if (!rec._subNativeTrack) {
+        const tr = v.addTextTrack('subtitles', 'VM', 'ru');
+        try { tr.mode = 'disabled'; } catch (e) {}
+        rec._subNativeTrack = tr;
+        rec._subNativeCue = null;
+      }
+      return rec._subNativeTrack;
+    } catch (e) { return null; }
+  }
+  function pushNativeCue(rec, text) {
+    // text: '' — убрать фразу. Пуш только при смене текста (зовём из тика
+    // по смене ключа), cue длинный — переживает паузу без дёрганья.
+    try {
+      const tr = subNativeTrack(rec);
+      const v = rec.video;
+      if (!tr || !v || typeof VTTCue !== 'function') return;
+      if (rec._subNativeCue) {
+        try { tr.removeCue(rec._subNativeCue); } catch (e) {}
+        rec._subNativeCue = null;
+      }
+      if (!text) return;
+      let ct = 0;
+      try { ct = v.currentTime || 0; } catch (e) {}
+      const cue = new VTTCue(Math.max(0, ct - 0.2), ct + 3600, text);
+      try { tr.addCue(cue); } catch (e) { return; }
+      rec._subNativeCue = cue;
+      subNativeCueStyle(rec);
+    } catch (e) {}
+  }
   function tickCustomSub(rec) {
     try {
       const cs = rec._customSub;
@@ -2612,8 +2671,12 @@
       };
       const v = rec.video;
       if (!v || !v.isConnected) { hide(); return; }
-      if (cs.hidden) { hide(); return; }
-      if (subEff(rec, 'subSize') <= 0) { hide(); return; }
+      // Нативный фулскрин самого <video>: DOM-оверлей там не виден, фразу
+      // дублируем в нативный трек (браузер рисует cues сам).
+      let nativeFs = false;
+      try { nativeFs = !!rec._subNativeFs || getFsEl() === v; } catch (e) {}
+      if (cs.hidden) { hide(); try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {} return; }
+      if (subEff(rec, 'subSize') <= 0) { hide(); try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {} return; }
       let ct = 0;
       try { ct = v.currentTime || 0; } catch (e) {}
       const shift = subEff(rec, 'subShift');
@@ -2623,13 +2686,34 @@
         else if (c.start + shift > ct && act.length) break;
         if (act.length >= 2) break;
       }
-      if (!act.length) { hide(); return; }
+      if (!act.length) {
+        hide();
+        try { if (nativeFs) pushNativeCue(rec, ''); } catch (e) {}
+        try {
+          if (!nativeFs && rec._subNativeTrack) {
+            try { if (rec._subNativeTrack.mode !== 'disabled') rec._subNativeTrack.mode = 'disabled'; } catch (e) {}
+            if (rec._subNativeCue) pushNativeCue(rec, '');
+          }
+        } catch (e) {}
+        return;
+      }
       applySubOverlayStyle(rec);
       const key = act.join('\n');
-      if (rec._subShownKey !== key) {
+      const keyChanged = rec._subShownKey !== key;
+      if (keyChanged) {
         inner.innerHTML = act.map(subTextToHtml).join('<br>');
         rec._subShownKey = key;
       }
+      try {
+        if (nativeFs) {
+          const tr = subNativeTrack(rec);
+          if (tr && tr.mode !== 'showing') { try { tr.mode = 'showing'; } catch (e) {} }
+          if (keyChanged || !rec._subNativeCue) pushNativeCue(rec, key);
+        } else if (rec._subNativeTrack) {
+          try { if (rec._subNativeTrack.mode !== 'disabled') rec._subNativeTrack.mode = 'disabled'; } catch (e) {}
+          if (rec._subNativeCue) pushNativeCue(rec, '');
+        }
+      } catch (e) {}
       if (ov.style.display !== 'block') { try { ov.style.display = 'block'; } catch (e) {} }
     } catch (e) {}
   }
@@ -2672,6 +2756,20 @@
       for (const ev of ['timeupdate', 'seeked', 'seeking', 'play', 'playing', 'ratechange', 'loadeddata']) {
         try { rec.video.addEventListener(ev, kick, { passive: true }); } catch (e) {}
       }
+      // Нативный фулскрин через webkitEnterFullscreen (не Fullscreen API:
+      // document.fullscreenElement пуст) — ловим на самом видео.
+      try {
+        rec.video.addEventListener('webkitbeginfullscreen', () => {
+          try { rec._subNativeFs = true; } catch (e) {}
+          try { tickCustomSub(rec); } catch (e) {}
+        });
+      } catch (e) {}
+      try {
+        rec.video.addEventListener('webkitendfullscreen', () => {
+          try { rec._subNativeFs = false; } catch (e) {}
+          try { tickCustomSub(rec); } catch (e) {}
+        });
+      } catch (e) {}
     } catch (e) {}
   }
   // rAF-дотяжка своих субтитров, пока видео играет (дешево: DOM трогаем
@@ -3755,6 +3853,9 @@
       const ov = ensureSubOverlay(rec);
       if (!ov || !ov.isConnected) return;
       if (fs && (fs === rec.video || fs.contains(rec.video))) {
+        // fs === video: DOM-дети <video> не рисуются — туда ничего не кладём,
+        // фраза идёт нативным треком из тика (pushNativeCue).
+        if (fs === rec.video) return;
         if (ov.parentElement !== fs && !fs.contains(ov)) {
           try {
             if (fs !== rec.video && getComputedStyle(fs).position === 'static') fs.style.position = 'relative';
@@ -3769,6 +3870,11 @@
       const fs = getFsEl();
       for (const [video, rec] of badges) {
         if (fs && (fs === video || fs.contains(video))) {
+          // Нативный фулскрин самого <video>: бейдж внутрь класть бесполезно
+          // (дети <video> не рисуются — ограничение браузера), субтитры идут
+          // нативным треком из тика. Состояние V не трогаем — при выходе
+          // бейдж появится согласно ему.
+          if (fs === video) continue;
           if (rec.host.parentElement !== fs && !fs.contains(rec.host)) {
             fs.appendChild(rec.host);
             rec.host.style.position = 'fixed';
