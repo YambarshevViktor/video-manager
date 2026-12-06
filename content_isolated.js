@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.70'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.71'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -2659,6 +2659,21 @@
       let ct = 0;
       try { ct = v.currentTime || 0; } catch (e) {}
       const cue = new VTTCue(Math.max(0, ct - 0.2), ct + 3600, text);
+      // Отступ снизу: line в процентах высоты видео (snapToLines=false) —
+      // верх фразы = 100% − (отступ + высота фразы). Без этого ползунок
+      // отступа в нативном режиме (Windows-фулскрин) мертвый.
+      try {
+        const vH = v.clientHeight || 0;
+        if (vH > 0) {
+          const bottom = subEff(rec, 'subBottomMargin');
+          const size = subEff(rec, 'subSize');
+          const px = Math.max(12, Math.round(vH * 0.055 * size / 100));
+          const lines = (text.split('\n').length) || 1;
+          const cueH = lines * px * 1.35 + px * 0.5;
+          cue.snapToLines = false;
+          cue.line = Math.max(0, Math.min(100, 100 - ((bottom + cueH) / vH * 100)));
+        }
+      } catch (e) {}
       try { tr.addCue(cue); } catch (e) { return; }
       rec._subNativeCue = cue;
       subNativeCueStyle(rec);
@@ -2727,10 +2742,15 @@
           const tr = subNativeTrack(rec);
           if (tr && tr.mode !== 'showing') { try { tr.mode = 'showing'; } catch (e) {} }
           // Перемотка внутри длинной фразы: ключ тот же, а cue устарел —
-          // перевыпускаем при скачке времени.
+          // перевыпускаем при скачке времени. Смена вида (размер/отступ)
+          // прямо по ходу фразы — тоже перевыпуск, иначе ползунки мертвые.
           const jumped = rec._subNativeCt === undefined || Math.abs(ct - rec._subNativeCt) > 1.5;
           rec._subNativeCt = ct;
-          if (keyChanged || !rec._subNativeCue || jumped) pushNativeCue(rec, key);
+          const nstyle = subEff(rec, 'subSize') + '|' + subEff(rec, 'subBottomMargin');
+          if (keyChanged || !rec._subNativeCue || jumped || rec._subNativeStyle !== nstyle) {
+            rec._subNativeStyle = nstyle;
+            pushNativeCue(rec, key);
+          }
           // DOM-двойник прячем, чтобы не двоило там, где DOM всё же виден
           try { if (ov.style.display !== 'none') ov.style.display = 'none'; } catch (e) {}
         } else if (rec._subNativeTrack) {
