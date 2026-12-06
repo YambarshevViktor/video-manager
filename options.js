@@ -191,13 +191,26 @@ async function refreshDiag() {
     const r = await chrome.runtime.sendMessage({ type: 'vm-diag-get', tabId: useTabId });
     lastDiag = r;
     const frames = (r && r.frames) || [];
+    // Снимок фулскрина по клавише T (лежит в storage, перезживает выход из фулскрина)
+    try {
+      const snap = await chrome.storage.local.get('vmFsSnap');
+      const s = snap && snap.vmFsSnap;
+      if (s && s.sub) {
+        let when = '';
+        try { when = new Date(s.at).toLocaleString(); } catch (e) {}
+        out.push('--- снимок по клавише T (' + when + ', v' + (s.version || '?') + ') ---');
+        out.push((s.url || '') + ' fs=' + (s.sub.fs || '?'));
+        for (const sr of (s.sub.recs || [])) out.push('sub: ' + JSON.stringify(sr));
+        out.push('--- конец снимка ---');
+      }
+    } catch (e) {}
     if (direct && direct.error) {
       out.push('ПРЯМАЯ СВЯЗЬ: НЕТ (' + direct.error + ')');
       out.push('Это значит, что контент-скрипт не внедрён в эту вкладку.');
       out.push('Что сделать: 1) перезагрузите вкладку с видео; 2) подождите 5–10 с воспроизведения; 3) нажмите «Обновить» снова.');
     } else if (direct && direct.res) {
       out.push('ПРЯМАЯ СВЯЗЬ: ЕСТЬ (топ-фрейм отвечает).');
-      out.push('версия скрипта во вкладке: ' + (direct.res.version || '?') + ' (должна быть 0.1.67 — если меньше, вкладка не перезагружена после обновления)');
+      out.push('версия скрипта во вкладке: ' + (direct.res.version || '?') + ' (должна быть 0.1.68 — если меньше, вкладка не перезагружена после обновления)');
       out.push('разведка DOM: ' + JSON.stringify(direct.res.recon || {}));
       for (const v of (direct.res.videos || [])) {
         out.push(`video ${v.size}${v.vmVid ? ' ← ' + v.vmVid : ''} текУровень=${v.domCurRank} кликов=${v.domClicks} открывалка=${v.domOpenerAgoSec >= 0 ? v.domOpenerAgoSec + 'с назад' : '—'}`);
@@ -343,6 +356,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { await navigator.clipboard.writeText(JSON.stringify(lastDiag, null, 1)); $('copyDiag').textContent = 'Скопировано ✓'; }
     catch (e) { $('copyDiag').textContent = 'Не вышло'; }
     setTimeout(() => { $('copyDiag').textContent = 'Скопировать JSON'; }, 1500);
+  });
+  $('clearSnap').addEventListener('click', async () => {
+    try { await chrome.storage.local.remove('vmFsSnap'); $('clearSnap').textContent = 'Удалён ✓'; }
+    catch (e) { $('clearSnap').textContent = 'Не вышло'; }
+    setTimeout(() => { $('clearSnap').textContent = 'Удалить снимок T'; }, 1500);
   });
 
   $('exportBtn').addEventListener('click', async () => {

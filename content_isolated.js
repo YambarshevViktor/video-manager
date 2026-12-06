@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.67'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.68'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -3825,6 +3825,28 @@
     } catch (e) {}
   }
 
+  // Снимок фулскрина по клавише T: пишет только фрейм с субтитрами,
+  // пустой фрейм хороший снимок не затирает. Храним компактно (только sub-блок).
+  async function saveFsSnapshot() {
+    try {
+      let payload = null;
+      try { payload = buildDiagnostics(); } catch (e) { payload = { error: String(e) }; }
+      let recs = 0;
+      try { recs = (payload && payload.sub && payload.sub.recs && payload.sub.recs.length) || 0; } catch (e) {}
+      if (!recs) {
+        try {
+          const cur = await chrome.storage.local.get('vmFsSnap');
+          const curRecs = (cur && cur.vmFsSnap && cur.vmFsSnap.sub && cur.vmFsSnap.sub.recs && cur.vmFsSnap.sub.recs.length) || 0;
+          if (curRecs > 0) return;
+        } catch (e) {}
+      }
+      try {
+        await chrome.storage.local.set({
+          vmFsSnap: { at: Date.now(), url: location.href, sub: (payload && payload.sub) || null, version: VM_VERSION },
+        });
+      } catch (e) {}
+    } catch (e) {}
+  }
   async function toggleBadgeHidden(force) {
     const id = await requestTabId();
     if (id === null || id === undefined) return; // без id вкладки точечно не скрыть
@@ -3934,6 +3956,14 @@
       if (byCode || byKey || byKeyCode) {
         e.stopPropagation();
         toggleBadgeHidden();
+        return;
+      }
+      // T — снимок диагностики фулскрина: в полном экране другую вкладку
+      // не открыть, поэтому замер сохраняем в storage, а смотрят его потом
+      // в настройках (раздел диагностики). Работает по физическому коду.
+      if ((code === 'KeyT' || (e.key || '').toLowerCase() === 't' || e.keyCode === 84) && isActive()) {
+        e.stopPropagation();
+        try { saveFsSnapshot(); } catch (x) {}
         return;
       }
       // Скорость — по физическому коду клавиши, работает и в русской раскладке:
