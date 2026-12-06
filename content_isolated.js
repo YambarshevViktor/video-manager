@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.68'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.69'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -2539,7 +2539,9 @@
       } catch (e) {}
       ov = document.createElement('div');
       ov.setAttribute('data-vm-subs', 'custom');
-      ov.style.cssText = 'position:absolute;left:0;right:0;text-align:center;pointer-events:none;z-index:2147483646;display:none;';
+      // translateZ(0): свой композитный слой — иначе в Windows-фулскрине обычный
+      // DOM-слой может оказаться ПОД аппаратным overlay-планом видео.
+      ov.style.cssText = 'position:absolute;left:0;right:0;text-align:center;pointer-events:none;z-index:2147483646;display:none;transform:translateZ(0);';
       const inner = document.createElement('span');
       ov.appendChild(inner);
       wrap.appendChild(ov);
@@ -2802,11 +2804,33 @@
   // Иначе в полном экране он может оказаться под панелью управления плеера
   // или мимо кадра (letterbox) — и фразы «пропадают через одну».
   // Выход из фулскрина — сброс геометрии к обычной (left:0/right:0).
+  // Аппаратный overlay-план видео (Windows, полный экран) перекрывает обычные
+  // DOM-слои: свои субтитры и бейдж уходят ПОД видео. Непрозрачное видео
+  // (opacity 0.999 — глазом неотличимо) в overlay-план не берут — и DOM снова сверху.
+  // Только пока загружены свои субтитры и активен фулскрин; иначе возвращаем как было.
+  function subVideoPlane(rec, on) {
+    try {
+      const v = rec.video;
+      if (!v) return;
+      if (on) {
+        if (rec._subVideoOp !== true) {
+          try { v.style.opacity = '0.999'; } catch (e) {}
+          rec._subVideoOp = true;
+        }
+      } else if (rec._subVideoOp) {
+        rec._subVideoOp = false;
+        try { if (v.style.opacity === '0.999') v.style.opacity = ''; } catch (e) {}
+      }
+    } catch (e) {}
+  }
   function keepSubPlaced(rec) {
     try {
       const fs = getFsEl();
       const ov = rec._subOverlay;
-      if (!fs || !rec.video || !(fs === rec.video || fs.contains(rec.video))) {
+      const want = !!(fs && rec.video && (fs === rec.video || fs.contains(rec.video)) &&
+        rec._customSub && rec._customSub.cues);
+      try { subVideoPlane(rec, want); } catch (e) {}
+      if (!want) {
         if (rec._subFsSized && ov) {
           rec._subFsSized = false;
           try { ov.style.left = '0'; ov.style.right = '0'; ov.style.width = 'auto'; } catch (e) {}
@@ -2852,6 +2876,7 @@
       rec._customSub = null;
       rec._subStyle = null;
       try { rec._subShownKey = null; } catch (e) {}
+      try { subVideoPlane(rec, false); } catch (e) {}
       try { paintCustomSub(rec); } catch (e) {}
       try { paintSubSettings(rec); } catch (e) {}
       try { fitPanel(rec); } catch (e) {}
@@ -4078,6 +4103,8 @@
           } catch (e) {}
           recs.push({
             videoRect: vrect,
+            vid: (() => { try { const cs = getComputedStyle(video); return 'op=' + cs.opacity + ' tr=' + cs.transform + ' filt=' + cs.filter + ' will=' + cs.willChange; } catch (e) { return '?'; } })(),
+            ovPar: (() => { try { const p = rec._subOverlay && rec._subOverlay.parentElement; if (!p) return '—'; const cs = getComputedStyle(p); return describeEl(p) + ' op=' + cs.opacity + ' tr=' + cs.transform + ' ovh=' + cs.overflow; } catch (e) { return '?'; } })(),
             cues: rec._customSub.cues.length,
             shown: String(rec._subShownKey === 'hide' ? 'hide' : rec._subShownKey || '').slice(0, 60),
             nativeFs: !!rec._subNativeFs,
