@@ -7,7 +7,7 @@
 (() => {
   if (window.__VM_ISO_LOADED__) return;
   window.__VM_ISO_LOADED__ = true;
-  const VM_VERSION = '0.1.66'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
+  const VM_VERSION = '0.1.67'; // <-- сверяйте с manifest.json; если в диагностике версия меньше — вкладка не перезагружена
 
   // ---------- «Добавлено»: дата заливки серии/фильма (data/updates.json в репозитории)
   // Сборщик .github/workflows/updates-collect.yml раз в день парсит главную
@@ -4002,6 +4002,69 @@
   });
 
   // ---------- диагностика
+  // Диагностика фулскрина своих субтитров: что за fs-элемент, где лежат
+  // оверлей и бейдж, видны ли по факту (display/visibility/rect).
+  function subDiag() {
+    try {
+      const fs = getFsEl();
+      const shortChain = (el) => {
+        const parts = [];
+        try {
+          let cur = el, n = 0;
+          while (cur && cur !== document.documentElement && n < 4) {
+            try { parts.push(describeEl(cur)); } catch (e) { parts.push('?'); }
+            cur = cur.parentElement;
+            n++;
+          }
+        } catch (e) {}
+        return parts.join(' < ') || '—';
+      };
+      const visInfo = (el) => {
+        if (!el) return 'нет узла';
+        try {
+          const cs = getComputedStyle(el);
+          let r = 'n/a';
+          try {
+            const b = el.getBoundingClientRect();
+            r = Math.round(b.left) + ',' + Math.round(b.top) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height);
+          } catch (e) {}
+          return 'display=' + cs.display + ' vis=' + cs.visibility + ' op=' + cs.opacity +
+            ' z=' + cs.zIndex + ' rect=' + r + ' conn=' + (!!el.isConnected);
+        } catch (e) { return 'err ' + String(e).slice(0, 60); }
+      };
+      const recs = [];
+      try {
+        for (const [video, rec] of badges) {
+          if (!rec || !rec._customSub || !rec._customSub.cues) continue;
+          let vrect = '?';
+          try {
+            const b = video.getBoundingClientRect();
+            vrect = Math.round(b.left) + ',' + Math.round(b.top) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height);
+          } catch (e) {}
+          let trk = 'нет';
+          try {
+            const tr = rec._subNativeTrack;
+            trk = tr ? ('mode=' + tr.mode + ' cue=' + (rec._subNativeCue ? 'да' : 'нет')) : 'нет';
+          } catch (e) {}
+          recs.push({
+            videoRect: vrect,
+            cues: rec._customSub.cues.length,
+            shown: String(rec._subShownKey === 'hide' ? 'hide' : rec._subShownKey || '').slice(0, 60),
+            nativeFs: !!rec._subNativeFs,
+            track: trk,
+            ov: visInfo(rec._subOverlay),
+            ovChain: shortChain(rec._subOverlay && rec._subOverlay.parentElement),
+            host: visInfo(rec.host),
+            hostChain: shortChain(rec.host && rec.host.parentElement),
+          });
+        }
+      } catch (e) {}
+      return {
+        fs: fs ? (describeEl(fs) + (fs.tagName === 'VIDEO' ? ' [это сам video]' : '')) : 'нет',
+        recs,
+      };
+    } catch (e) { return { error: String(e) }; }
+  }
   function buildDiagnostics() {
     const vids = Array.from(document.querySelectorAll('video')).slice(0, 6).map((v) => {
       const ctl = domCtl.get(v);
@@ -4104,6 +4167,7 @@
       mainAlive,
       players: mainState.players || [],
       videos: vids,
+      sub: subDiag(),
       added: (() => { try { return updatesLinesSync(); } catch (e) { return []; } })(),
       updates: (() => { try { return { loaded: updatesCache.loaded, error: updatesCache.error || '', at: updatesCache.at || 0 }; } catch (e) { return {}; } })(),
       events: (mainState.events || []).concat(domLog),
