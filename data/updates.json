@@ -1,7 +1,7 @@
 {
  "meta": {
-  "count": 3745,
-  "updated_at": "2026-12-26T12:58:46+00:00",
+  "count": 3754,
+  "updated_at": "2026-12-27T13:11:37+00:00",
   "version": 1
  },
  "records": [
@@ -64158,6 +64158,24 @@
    "year": 2020
   },
   {
+   "key": "35729:s6e10:украинский дубляж",
+   "id": 35729,
+   "type": "series",
+   "title": "Эмили в Париже",
+   "url": "https://rezka.ag/series/drama/35729-emili-v-parizhe-2020.html",
+   "season": 6,
+   "episode": 10,
+   "voice": "Украинский дубляж",
+   "voice_norm": "украинский дубляж",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2020
+  },
+  {
    "key": "35729:s6e8:украинский дубляж",
    "id": 35729,
    "type": "series",
@@ -64338,6 +64356,24 @@
    "year": 2023
   },
   {
+   "key": "63817:s4e14:-",
+   "id": 63817,
+   "type": "series",
+   "title": "Праздники (сериал)",
+   "url": "https://rezka.ag/series/comedy/63817-prazdniki-serial-2023-latest.html",
+   "season": 4,
+   "episode": 14,
+   "voice": "",
+   "voice_norm": "",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 0
+  },
+  {
    "key": "63817:s4e16:-",
    "id": 63817,
    "type": "series",
@@ -64428,6 +64464,42 @@
    "year": 0
   },
   {
+   "key": "72580:s2e4:hdrezka studio",
+   "id": 72580,
+   "type": "series",
+   "title": "Плохая обезьяна",
+   "url": "https://rezka.ag/series/comedy/72580-plohaya-obezyana-2024-latest.html",
+   "season": 2,
+   "episode": 4,
+   "voice": "HDrezka Studio",
+   "voice_norm": "hdrezka studio",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 0
+  },
+  {
+   "key": "72580:s2e4:hdrezka studio (18+)",
+   "id": 72580,
+   "type": "series",
+   "title": "Плохая обезьяна",
+   "url": "https://rezka.ag/series/comedy/72580-plohaya-obezyana-2024-latest.html",
+   "season": 2,
+   "episode": 4,
+   "voice": "HDrezka Studio (18+)",
+   "voice_norm": "hdrezka studio (18+)",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 0
+  },
+  {
    "key": "74980:s3e7:hdrezka studio (украинский)",
    "id": 74980,
    "type": "series",
@@ -64482,6 +64554,24 @@
    "year": 2024
   },
   {
+   "key": "75175:s3e26:-",
+   "id": 75175,
+   "type": "series",
+   "title": "Райский",
+   "url": "https://rezka.ag/series/detective/75175-rayskiy-2024.html",
+   "season": 3,
+   "episode": 26,
+   "voice": "",
+   "voice_norm": "",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2024
+  },
+  {
    "key": "75175:s3e28:-",
    "id": 75175,
    "type": "series",
@@ -64530,6 +64620,24 @@
    "date": "2026-12-24",
    "seen_at": "2026-12-25",
    "source": "https://web.archive.org/web/20261225112037id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2024
+  },
+  {
+   "key": "78738:s2e9:octopus",
+   "id": 78738,
+   "type": "series",
+   "title": "Ученик",
+   "url": "https://rezka.ag/series/action/78738-uchenik-2024.html",
+   "season": 2,
+   "episode": 9,
+   "voice": "Octopus",
+   "voice_norm": "octopus",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
    "reupload": false,
    "completed": false,
    "has_hot_block": true,
@@ -64732,6 +64840,24 @@
    "completed": false,
    "has_hot_block": true,
    "year": 0
+  },
+  {
+   "key": "83582:s2e15:-",
+   "id": 83582,
+   "type": "series",
+   "title": "Химкинские ведьмы",
+   "url": "https://rezka.ag/series/fantasy/83582-himkinskie-vedmy-2025.html",
+   "season": 2,
+   "episode": 15,
+   "voice": "",
+   "voice_norm": "",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2025
   },
   {
    "key": "90005:s1e30:двухголосый",
@@ -65328,6 +65454,24 @@
    "year": 2026
   },
   {
+   "key": "94433:s1e8:-",
+   "id": 94433,
+   "type": "series",
+   "title": "Каменская. Перезагрузка",
+   "url": "https://rezka.ag/series/detective/94433-kamenskaya-perezagruzka-2026.html",
+   "season": 1,
+   "episode": 8,
+   "voice": "",
+   "voice_norm": "",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2026
+  },
+  {
    "key": "94506:s1e39:субтитры",
    "id": 94506,
    "type": "series",
@@ -65398,6 +65542,24 @@
    "completed": false,
    "has_hot_block": true,
    "year": 2012
+  },
+  {
+   "key": "94983:s1e104:-",
+   "id": 94983,
+   "type": "series",
+   "title": "НашПотребНадзор",
+   "url": "https://rezka.ag/series/realtv/94983-nashpotrebnadzor-2015.html",
+   "season": 1,
+   "episode": 104,
+   "voice": "",
+   "voice_norm": "",
+   "date": "2026-12-24",
+   "seen_at": "2026-12-24",
+   "source": "https://web.archive.org/web/20261224145752id_/https://rezka.ag/",
+   "reupload": false,
+   "completed": false,
+   "has_hot_block": true,
+   "year": 2015
   },
   {
    "key": "94983:s1e109:-",
